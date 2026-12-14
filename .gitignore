@@ -1,0 +1,21 @@
+# Python virtual environment and compiled files
+.venv/
+__pycache__/
+*.pyc
+
+# sbt / Scala build output
+spark/target/
+spark/project/target/
+spark/project/project/
+.bsp/
+.metals/
+.bloop/
+metals.sbt
+
+# Runtime state (Kafka logs, Spark checkpoints)
+runtime/
+
+# OS / editor files
+.DS_Store
+.idea/
+.vscode/

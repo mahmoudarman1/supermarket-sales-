@@ -1,0 +1,64 @@
+{
+  "settings": {
+    "number_of_shards": 1,
+    "number_of_replicas": 0
+  },
+  "mappings": {
+    "dynamic": "strict",
+    "properties": {
+      "batch_id": {
+        "type": "long",
+        "meta": {
+          "description": "Spark micro-batch number"
+        }
+      },
+      "event_time": {
+        "type": "date",
+        "meta": {
+          "description": "Latest invoice time in the batch"
+        }
+      },
+      "computed_at": {
+        "type": "date",
+        "meta": {
+          "description": "Wall-clock time of the computation"
+        }
+      },
+      "rank": {
+        "type": "integer",
+        "meta": {
+          "description": "Position 1-10 by estimated units"
+        }
+      },
+      "product_id": {
+        "type": "keyword",
+        "meta": {
+          "description": "Product stock code"
+        }
+      },
+      "product_name": {
+        "type": "keyword",
+        "meta": {
+          "description": "Product description"
+        }
+      },
+      "estimated_units_sold": {
+        "type": "long",
+        "meta": {
+          "description": "Units estimated by the sketch"
+        }
+      },
+      "approximate": {
+        "type": "boolean",
+        "meta": {
+          "description": "Always true: value is an estimate"
+        }
+      }
+    },
+    "_meta": {
+      "description": "Count-Min Sketch top 10 per micro-batch; _id = batch-product",
+      "settings": "1 shard, 0 replicas: single node, small data",
+      "dynamic": "strict: unknown fields are rejected"
+    }
+  }
+}

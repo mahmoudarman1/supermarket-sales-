@@ -1,0 +1,142 @@
+{
+  "settings": {
+    "number_of_shards": 1,
+    "number_of_replicas": 0
+  },
+  "mappings": {
+    "dynamic": "strict",
+    "properties": {
+      "batch_id": {
+        "type": "long",
+        "meta": {
+          "description": "Spark micro-batch number"
+        }
+      },
+      "event_time": {
+        "type": "date",
+        "meta": {
+          "description": "Latest invoice time in the batch"
+        }
+      },
+      "computed_at": {
+        "type": "date",
+        "meta": {
+          "description": "Wall-clock time of the computation"
+        }
+      },
+      "rows": {
+        "type": "long",
+        "meta": {
+          "description": "Clean rows in the batch"
+        }
+      },
+      "distinct_products": {
+        "type": "integer",
+        "meta": {
+          "description": "Different products in the batch"
+        }
+      },
+      "total_units": {
+        "type": "long",
+        "meta": {
+          "description": "N = total units counted"
+        }
+      },
+      "sketch_width": {
+        "type": "integer",
+        "meta": {
+          "description": "Counters per sketch row"
+        }
+      },
+      "sketch_depth": {
+        "type": "integer",
+        "meta": {
+          "description": "Sketch rows (hash functions)"
+        }
+      },
+      "relative_error": {
+        "type": "double",
+        "meta": {
+          "description": "eps, target relative error"
+        }
+      },
+      "confidence": {
+        "type": "double",
+        "meta": {
+          "description": "Probability the eps*N bound holds"
+        }
+      },
+      "error_bound": {
+        "type": "double",
+        "meta": {
+          "description": "eps * N, max expected overestimate"
+        }
+      },
+      "sketch_bytes": {
+        "type": "long",
+        "meta": {
+          "description": "Serialized sketch size"
+        }
+      },
+      "sketch_heap_bytes": {
+        "type": "long",
+        "meta": {
+          "description": "Sketch size in JVM memory"
+        }
+      },
+      "exact_heap_bytes": {
+        "type": "long",
+        "meta": {
+          "description": "Exact map size in JVM memory"
+        }
+      },
+      "sketch_ms": {
+        "type": "double",
+        "meta": {
+          "description": "Sketch running time, ms"
+        }
+      },
+      "exact_ms": {
+        "type": "double",
+        "meta": {
+          "description": "Exact groupBy running time, ms"
+        }
+      },
+      "mean_abs_error": {
+        "type": "double",
+        "meta": {
+          "description": "Mean overestimate in units"
+        }
+      },
+      "max_abs_error": {
+        "type": "double",
+        "meta": {
+          "description": "Largest overestimate in units"
+        }
+      },
+      "mean_relative_error": {
+        "type": "double",
+        "meta": {
+          "description": "Mean overestimate / exact count"
+        }
+      },
+      "within_bound_ratio": {
+        "type": "double",
+        "meta": {
+          "description": "Share of estimates within eps*N"
+        }
+      },
+      "top_overlap": {
+        "type": "double",
+        "meta": {
+          "description": "Share of exact top 10 found"
+        }
+      }
+    },
+    "_meta": {
+      "description": "Sketch vs exact comparison per micro-batch; _id = batch_id",
+      "settings": "1 shard, 0 replicas: single node, small data",
+      "dynamic": "strict: unknown fields are rejected"
+    }
+  }
+}

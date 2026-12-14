@@ -1,0 +1,76 @@
+{
+  "settings": {
+    "number_of_shards": 1,
+    "number_of_replicas": 0
+  },
+  "mappings": {
+    "dynamic": "strict",
+    "properties": {
+      "transaction_id": {
+        "type": "keyword",
+        "meta": {
+          "description": "Invoice-lineNumber, unique per line"
+        }
+      },
+      "branch_id": {
+        "type": "keyword",
+        "meta": {
+          "description": "Customer country (used as branch)"
+        }
+      },
+      "terminal_id": {
+        "type": "keyword",
+        "meta": {
+          "description": "Sales channel, always ONLINE"
+        }
+      },
+      "cashier_id": {
+        "type": "keyword",
+        "meta": {
+          "description": "Customer ID, or GUEST"
+        }
+      },
+      "product_id": {
+        "type": "keyword",
+        "meta": {
+          "description": "Product stock code"
+        }
+      },
+      "product_name": {
+        "type": "keyword",
+        "meta": {
+          "description": "Product description"
+        }
+      },
+      "quantity": {
+        "type": "integer",
+        "meta": {
+          "description": "Units sold (always > 0 after cleaning)"
+        }
+      },
+      "unit_price": {
+        "type": "double",
+        "meta": {
+          "description": "Price per unit in GBP"
+        }
+      },
+      "total": {
+        "type": "double",
+        "meta": {
+          "description": "quantity * unit_price in GBP"
+        }
+      },
+      "timestamp": {
+        "type": "date",
+        "meta": {
+          "description": "Invoice date/time (event time)"
+        }
+      }
+    },
+    "_meta": {
+      "description": "One clean invoice line per document; _id = transaction_id",
+      "settings": "1 shard, 0 replicas: single node, small data",
+      "dynamic": "strict: unknown fields are rejected"
+    }
+  }
+}

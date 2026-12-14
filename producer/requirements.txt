@@ -1,0 +1,2 @@
+# Python packages for the producer (install: .venv/bin/pip install -r producer/requirements.txt)
+kafka-python==3.0.13  # Kafka client used by replay_dataset.py

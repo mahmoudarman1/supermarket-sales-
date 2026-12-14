@@ -1,0 +1,64 @@
+{
+  "settings": {
+    "number_of_shards": 1,
+    "number_of_replicas": 0
+  },
+  "mappings": {
+    "dynamic": "strict",
+    "properties": {
+      "window_duration": {
+        "type": "keyword",
+        "meta": {
+          "description": "Window length, e.g. 1 day"
+        }
+      },
+      "window_start": {
+        "type": "date",
+        "meta": {
+          "description": "Window start (inclusive)"
+        }
+      },
+      "window_end": {
+        "type": "date",
+        "meta": {
+          "description": "Window end (exclusive)"
+        }
+      },
+      "branch_id": {
+        "type": "keyword",
+        "meta": {
+          "description": "Customer country"
+        }
+      },
+      "revenue": {
+        "type": "double",
+        "meta": {
+          "description": "Revenue in the window, GBP"
+        }
+      },
+      "units_sold": {
+        "type": "long",
+        "meta": {
+          "description": "Units sold in the window"
+        }
+      },
+      "transactions": {
+        "type": "long",
+        "meta": {
+          "description": "Invoice lines in the window"
+        }
+      },
+      "updated_at": {
+        "type": "date",
+        "meta": {
+          "description": "When Spark last updated the window"
+        }
+      }
+    },
+    "_meta": {
+      "description": "Windowed aggregate per country; _id = duration|country|start",
+      "settings": "1 shard, 0 replicas: single node, small data",
+      "dynamic": "strict: unknown fields are rejected"
+    }
+  }
+}

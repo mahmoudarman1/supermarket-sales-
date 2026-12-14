@@ -1,0 +1,35 @@
+# Infrastructure for the pipeline: Kafka (message broker), Elasticsearch (storage), Kibana (dashboard).
+# Start with: cd docker && docker compose up -d
+services:
+  kafka:                                              # Message broker between the replay producer and Spark.
+    image: apache/kafka:4.4.0                         # Official Kafka image (KRaft mode, no ZooKeeper).
+    container_name: supermarket-kafka                 # Fixed name, used by scripts/reset.sh.
+    ports:
+      - "9092:9092"                                   # Clients on this machine connect to localhost:9092.
+    volumes:
+      - ../runtime/kafka-data:/tmp/kraft-combined-logs  # Keep Kafka's data in runtime/kafka-data on this machine.
+
+  elasticsearch:                                      # Stores the processed results.
+    image: docker.elastic.co/elasticsearch/elasticsearch:9.5.7  # Official Elasticsearch image.
+    container_name: supermarket-elasticsearch         # Fixed container name.
+    environment:
+      - discovery.type=single-node                    # One-node cluster (no other nodes to find).
+      - xpack.security.enabled=false                  # No passwords/TLS (local development only).
+      - ES_JAVA_OPTS=-Xms1g -Xmx1g                    # Give the JVM 1 GB of memory.
+    ports:
+      - "9200:9200"                                   # REST API at localhost:9200.
+    volumes:
+      - elasticsearch_data:/usr/share/elasticsearch/data  # Keep indices in a Docker volume (survives restarts).
+
+  kibana:                                             # Web UI for the dashboard.
+    image: docker.elastic.co/kibana/kibana:9.5.7      # Same version as Elasticsearch.
+    container_name: supermarket-kibana                # Fixed container name.
+    ports:
+      - "5601:5601"                                   # Open http://localhost:5601.
+    environment:
+      ELASTICSEARCH_HOSTS: '["http://elasticsearch:9200"]'  # Reach Elasticsearch by its service name.
+    depends_on:
+      - elasticsearch                                 # Start Elasticsearch first.
+
+volumes:
+  elasticsearch_data:                                 # Named Docker volume for Elasticsearch data.

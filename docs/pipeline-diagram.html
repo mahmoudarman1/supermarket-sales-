@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pipeline diagram</title>
+<meta name="claude:search" content="Architecture diagram of a streaming data pipeline: a retail CSV dataset is replayed into Kafka, processed by two Spark Structured Streaming queries (Count-Min Sketch and a watermarked window), stored in four Elasticsearch indices and shown on a Kibana dashboard. Drawn as a route map with colour zones per technology, followed by a stage-by-stage table and a requirements checklist.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&family=Overpass+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a technical diagram for a course report, read by an instructor
+   IDEA a survey/route map: the data is a magenta route crossing technology zones
+   PICTURE the full pipeline left to right, Spark splitting into two query lanes
+   COLOUR land #fbfbf2, sea #bfe3ee zones, ink #13242e, route magenta, contour brown for state
+   TYPE Overpass 800 headings + Overpass, Overpass Mono for names in code
+   LAYOUT title and one-line summary, diagram full width (scrolls on phones), then two tables */
+:root{color-scheme:light dark;--bg:light-dark(#fbfbf2,#0d1c24);--ink:light-dark(#13242e,#e4edf0);--sea:light-dark(#bfe3ee,#17343f);--land:light-dark(#fbfbf2,#11252e);--card:light-dark(#ffffff,#0f2029);--mag:light-dark(#d6127e,#ff4fa8);--brown:light-dark(#a8551b,#e0965c);--muted:light-dark(#4a5d66,#a9bcc3);--rule:light-dark(#cfd8d6,#2a4450)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Overpass,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,4vw,52px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-weight:800;font-size:clamp(32px,4.4vw,48px);line-height:1.05;letter-spacing:-.02em;margin:0 0 12px;text-wrap:balance}
+h2{font-weight:800;font-size:24px;line-height:1.15;letter-spacing:-.01em;margin:0 0 14px}
+.lede{font-size:17px;max-width:68ch;margin:0;color:var(--ink)}
+code,.mono{font-family:"Overpass Mono",ui-monospace,monospace;font-size:.9em}
+figure{margin:0}
+.map{border-top:4px solid var(--ink);border-bottom:1px solid var(--rule);background:var(--land)}
+.scroll{overflow-x:auto}
+.map svg{display:block;width:100%;min-width:1060px;height:auto}
+figcaption{font-size:14px;color:var(--muted);padding:10px max(5vw,16px) 0;max-width:1240px;margin:0 auto}
+.za{fill:var(--land)}
+.zb{fill:var(--sea)}
+.zh{font:800 13px Overpass,sans-serif;fill:var(--ink)}
+.node{fill:var(--card);stroke:var(--ink);stroke-width:1.5}
+.node.hot{stroke:var(--mag);stroke-width:2.5}
+.node.state{stroke:var(--brown);stroke-dasharray:5 4}
+.node.ctl{stroke:var(--muted)}
+.t{font:800 13px Overpass,sans-serif;fill:var(--ink)}
+.tm{font:500 12.5px "Overpass Mono",monospace;fill:var(--ink)}
+.s{font:400 12px Overpass,sans-serif;fill:var(--muted)}
+.lbl{font:600 12px Overpass,sans-serif;fill:var(--ink);paint-order:stroke;stroke:var(--land);stroke-width:4px}
+.lbl.on-sea{stroke:var(--sea)}
+.lane{font:800 12px Overpass,sans-serif;fill:var(--mag);paint-order:stroke;stroke:var(--land);stroke-width:4px}
+.route{fill:none;stroke:var(--mag);stroke-width:3.5;stroke-linejoin:round}
+.write{fill:none;stroke:var(--ink);stroke-width:1.6;stroke-linejoin:round}
+.keep{fill:none;stroke:var(--brown);stroke-width:1.6;stroke-dasharray:5 4}
+.mk-m{fill:var(--mag)}
+.mk-i{fill:var(--ink)}
+.mk-b{fill:var(--brown)}
+.key{display:flex;flex-wrap:wrap;gap:8px 24px;font-size:14px;margin-top:18px}
+.key span{display:inline-flex;align-items:center;gap:8px}
+.key i{display:inline-block;width:28px;height:0;border-top:3.5px solid var(--mag)}
+.key i.w{border-top:1.6px solid var(--ink)}
+.key i.k{border-top:1.6px dashed var(--brown)}
+.cols{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:clamp(24px,4vw,56px);align-items:start}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th{text-align:left;font-weight:800;font-size:13px;border-bottom:2px solid var(--ink);padding:8px 10px 6px 0;vertical-align:bottom}
+td{border-bottom:1px solid var(--rule);padding:10px 10px 10px 0;vertical-align:top}
+td:first-child{font-weight:800;white-space:nowrap}
+td.n{white-space:nowrap;font-variant-numeric:tabular-nums}
+.ok{color:var(--ink)}
+.gap{color:var(--brown);font-weight:600}
+.src{font-size:13px;color:var(--muted);margin-top:14px}
+@media(max-width:900px){.cols{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--rule)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;white-space:normal;text-align:right}.stack td::before{content:attr(data-l);font-weight:800;text-align:left}}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+<h1>Retail sales streaming pipeline</h1>
+<p class="lede">One million real invoice lines are replayed from a CSV file into Kafka, processed by two Spark Structured Streaming queries, and stored in four Elasticsearch indices that feed one Kibana dashboard.</p>
+<div class="key" aria-hidden="true"><span><i></i>Event stream (JSON sales events)</span><span><i class="w"></i>Bulk writes to Elasticsearch</span><span><i class="k"></i>Saved streaming state</span></div>
+</div></header>
+
+<figure class="map">
+<div class="scroll">
+<svg viewBox="0 0 1400 640" role="img" aria-label="Pipeline: dataset, replay producer, Kafka topic sales-events, Spark parse and clean, then Query 1 (Count-Min Sketch and exact comparison) and Query 2 (watermarked daily window), writing to four Elasticsearch indices that feed the Kibana dashboard.">
+<defs>
+<marker id="am" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path class="mk-m" d="M0 0L10 5L0 10z"/></marker>
+<marker id="ai" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path class="mk-i" d="M0 0L10 5L0 10z"/></marker>
+<marker id="ab" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path class="mk-b" d="M0 0L10 5L0 10z"/></marker>
+</defs>
+
+<!-- Technology zones -->
+<rect class="za" x="0" y="0" width="240" height="640"/>
+<rect class="zb" x="240" y="0" width="170" height="640"/>
+<rect class="za" x="410" y="0" width="600" height="640"/>
+<rect class="zb" x="1010" y="0" width="215" height="640"/>
+<rect class="za" x="1225" y="0" width="175" height="640"/>
+<text class="zh" x="20" y="28">Source · Python</text>
+<text class="zh" x="256" y="28">Broker · Kafka 4.4</text>
+<text class="zh" x="430" y="28">Processing · Spark 4.2 Structured Streaming</text>
+<text class="zh" x="1025" y="28">Storage · Elasticsearch</text>
+<text class="zh" x="1245" y="28">View · Kibana</text>
+
+<!-- Source -->
+<rect class="node" x="20" y="174" width="200" height="70" rx="6"/>
+<text class="tm" x="32" y="197">online_retail_ii.csv</text>
+<text class="s" x="32" y="216">UCI Online Retail II, local file</text>
+<text class="s" x="32" y="232">1,044,848 rows by date</text>
+<path class="write" d="M50 244V301" marker-end="url(#ai)"/>
+<text class="lbl" x="58" y="278">read in time order</text>
+<rect class="node hot" x="20" y="303" width="200" height="54" rx="6"/>
+<text class="tm" x="32" y="326">replay_dataset.py</text>
+<text class="s" x="32" y="345">2,000 events/s, key = country</text>
+
+<!-- Control scripts (no data flows through them) -->
+<rect class="node state ctl" x="20" y="520" width="200" height="100" rx="6"/>
+<text class="tm" x="32" y="543">scripts/run_live.sh</text>
+<text class="s" x="32" y="562">clears old results, starts</text>
+<text class="s" x="32" y="577">every stage, streams the CSV</text>
+<text class="tm" x="32" y="600">scripts/stop.sh</text>
+
+<!-- Kafka -->
+<path class="route" d="M220 330H253" marker-end="url(#am)"/>
+<text class="lbl on-sea" x="237" y="320" text-anchor="middle">JSON</text>
+<rect class="node hot" x="255" y="296" width="140" height="68" rx="6"/>
+<text class="tm" x="267" y="319">sales-events</text>
+<text class="s" x="267" y="337">3 partitions</text>
+<text class="s" x="267" y="353">kept as a log</text>
+
+<!-- Spark: parse and clean -->
+<path class="route" d="M395 330H428" marker-end="url(#am)"/>
+<text class="lbl" x="413" y="320" text-anchor="middle">read</text>
+<rect class="node" x="430" y="296" width="120" height="68" rx="6"/>
+<text class="t" x="442" y="319">readStream</text>
+<text class="s" x="442" y="337">from_json</text>
+<text class="s" x="442" y="353">max 20,000/batch</text>
+<path class="route" d="M550 330H573" marker-end="url(#am)"/>
+<rect class="node" x="575" y="290" width="130" height="80" rx="6"/>
+<text class="t" x="587" y="313">validRows</text>
+<text class="s" x="587" y="331">drops returns,</text>
+<text class="s" x="587" y="346">zero prices,</text>
+<text class="s" x="587" y="361">postage and fees</text>
+
+<!-- Query 1 lane -->
+<path class="route" d="M705 330H720V160H733" marker-end="url(#am)"/>
+<text class="lane" x="735" y="112">Query 1 · foreachBatch</text>
+<path class="write" d="M720 160V70H1019" marker-end="url(#ai)"/>
+<text class="lbl" x="740" y="61">every clean line, _bulk with fixed _id</text>
+<rect class="node" x="735" y="133" width="125" height="54" rx="6"/>
+<text class="t" x="747" y="156">Count-Min Sketch</text>
+<text class="s" x="747" y="175">ε 0.01 · 200 × 7</text>
+<path class="write" d="M860 160H878" marker-end="url(#ai)"/>
+<rect class="node" x="880" y="133" width="115" height="54" rx="6"/>
+<text class="t" x="892" y="156">Exact groupBy</text>
+<text class="s" x="892" y="175">same batch</text>
+<path class="write" d="M940 187V230H1019" marker-end="url(#ai)"/>
+<text class="lbl" x="955" y="222">metrics</text>
+<path class="write" d="M797 187V330H1019" marker-end="url(#ai)"/>
+<text class="lbl" x="812" y="321">top 10 products per batch</text>
+
+<!-- Query 2 lane -->
+<path class="route" d="M720 330V500H733" marker-end="url(#am)"/>
+<text class="lane" x="735" y="452">Query 2 · stateful window</text>
+<rect class="node" x="735" y="473" width="125" height="54" rx="6"/>
+<text class="t" x="747" y="496">withWatermark</text>
+<text class="s" x="747" y="515">1 h on invoice time</text>
+<path class="write" d="M860 500H873" marker-end="url(#ai)"/>
+<rect class="node" x="875" y="473" width="110" height="54" rx="6"/>
+<text class="t" x="887" y="496">window 1 day</text>
+<text class="s" x="887" y="515">× country</text>
+<path class="write" d="M985 500H1019" marker-end="url(#ai)"/>
+<text class="lbl" x="1004" y="466" text-anchor="middle">upsert</text>
+
+<!-- Checkpoints -->
+<path class="keep" d="M490 364V566" marker-end="url(#ab)"/>
+<text class="lbl" x="498" y="470">saves offsets</text>
+<path class="keep" d="M797 527V594H704" marker-end="url(#ab)"/>
+<text class="lbl" x="805" y="566">window state</text>
+<rect class="node state" x="430" y="568" width="272" height="52" rx="6"/>
+<text class="tm" x="442" y="590">runtime/checkpoints</text>
+<text class="s" x="442" y="609">restart resumes here, nothing twice</text>
+
+<!-- Elasticsearch -->
+<rect class="node" x="1021" y="43" width="187" height="54" rx="6"/>
+<text class="tm" x="1031" y="66">sales-transactions</text>
+<text class="s" x="1031" y="85">1,015,071 lines</text>
+<rect class="node" x="1021" y="203" width="187" height="54" rx="6"/>
+<text class="tm" x="1031" y="226">cms-evaluation</text>
+<text class="s" x="1031" y="245">sketch vs exact</text>
+<rect class="node" x="1021" y="303" width="187" height="54" rx="6"/>
+<text class="tm" x="1031" y="326">cms-top-products</text>
+<text class="s" x="1031" y="345">estimated top 10</text>
+<rect class="node" x="1021" y="473" width="187" height="54" rx="6"/>
+<text class="tm" x="1031" y="496">sales-by-branch-window</text>
+<text class="s" x="1031" y="515">2,827 country-days</text>
+
+<!-- Kibana -->
+<path class="write" d="M1208 70H1216V500H1208M1208 230H1216M1208 330H1243" marker-end="url(#ai)"/>
+<rect class="node" x="1245" y="282" width="140" height="96" rx="6"/>
+<text class="t" x="1257" y="305">Online Retail II</text>
+<text class="s" x="1257" y="323">dashboard,</text>
+<text class="s" x="1257" y="338">18 panels from</text>
+<text class="s" x="1257" y="353">all 4 indices,</text>
+<text class="s" x="1257" y="368">refresh every 5 s</text>
+</svg>
+</div>
+<figcaption>Data flows left to right. Spark reads the topic once per query and splits into two lanes: Query 1 handles each micro-batch on its own; Query 2 keeps running totals between batches. The grey box at the bottom left is the control script that starts every stage; no data passes through it. Scroll sideways on a narrow screen.</figcaption>
+</figure>
+
+<section class="band"><div class="wrap cols">
+<div>
+<h2>What each stage does</h2>
+<div class="scroll"><table class="stack">
+<thead><tr><th>Stage</th><th>Technology</th><th>What it does</th><th>Output</th></tr></thead>
+<tbody>
+<tr><td>Source</td><td>Python</td><td><code>replay_dataset.py</code> reads the local file <code>online_retail_ii.csv</code>, already sorted by invoice date, and sends each row as JSON at a set rate (2,000 per second by default).</td><td class="n">1,044,848 events</td></tr>
+<tr><td>Broker</td><td>Kafka 4.4</td><td>Topic <code>sales-events</code>, 3 partitions, keyed by country. Separates the producer from Spark and keeps the log so Spark can resume.</td><td class="n">Ordered log</td></tr>
+<tr><td>Parse, clean</td><td>Spark SQL</td><td>Reads from the earliest offset, at most 20,000 events per micro-batch so the dashboard grows in steady steps, parses with an explicit schema, then drops 22,557 returns, 2,636 zero prices and 4,584 postage, fee and adjustment lines.</td><td class="n">1,015,071 lines</td></tr>
+<tr><td>Query 1</td><td>foreachBatch</td><td>Indexes every clean line. Builds a Count-Min Sketch per partition and merges them, keeps the estimated top 10, and compares it with an exact <code>groupBy</code> for error, memory and time.</td><td class="n">3 indices</td></tr>
+<tr><td>Query 2</td><td>Stateful window</td><td>1-hour watermark on invoice time; revenue, units and lines per country per 1-day window. Update mode, written as upserts.</td><td class="n">2,827 windows</td></tr>
+<tr><td>Storage</td><td>Elasticsearch 9.5</td><td>Four indices with strict explicit mappings, 1 shard, fixed <code>_id</code>s so a replay overwrites instead of duplicating.</td><td class="n">4 indices</td></tr>
+<tr><td>View</td><td>Kibana 9.5</td><td>One dashboard, refreshed every 5 seconds: top products, weakest countries, daily windows, sketch accuracy, time and memory.</td><td class="n">18 panels</td></tr>
+<tr><td>Run</td><td>Shell scripts</td><td><code>run_live.sh</code> clears old results, starts every stage and streams the CSV. <code>run_spark.sh</code> keeps the Mac awake and restarts Spark after a failure. <code>stop.sh</code> stops everything and keeps the data.</td><td class="n">1 command</td></tr>
+</tbody></table></div>
+</div>
+<div>
+<h2>Course requirements</h2>
+<div class="scroll"><table class="stack">
+<thead><tr><th>Requirement</th><th>Where</th></tr></thead>
+<tbody>
+<tr><td>3.1 Streaming</td><td class="ok">Query 2: window with watermark, read from Kafka</td></tr>
+<tr><td>3.1 Spark SQL</td><td class="ok">Cleaning and aggregations in both queries</td></tr>
+<tr><td>3.1 Batch queries</td><td class="gap">Not built yet: Spark SQL over stored data</td></tr>
+<tr><td>3.2 Kafka</td><td class="ok">Topic between producer and Spark</td></tr>
+<tr><td>3.3 Sketch</td><td class="ok">Count-Min Sketch, compared with exact counts</td></tr>
+<tr><td>3.4 Storage</td><td class="ok">Explicit mappings, fixed ids, Kibana dashboard</td></tr>
+</tbody></table></div>
+<p class="src">Counts are from the full replay of 8–10 December 2026. Dataset: Chen, D. (2012), Online Retail II, UCI Machine Learning Repository.</p>
+</div>
+</div></section>
+</body>
+</html>
