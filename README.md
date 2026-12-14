@@ -43,6 +43,7 @@ service codes (postage, fees, manual adjustments, vouchers).
 | `kibana/` | Dashboard definition (`build_dashboard.py`) + `import_dashboard.sh` |
 | `scripts/run_live.sh`, `scripts/stop.sh` | Start a fresh live run / stop everything |
 | `scripts/run_spark.sh` | Runs the Spark job, keeps the Mac awake, restarts it if it stops |
+| `scripts/download_dataset.py` | Downloads the dataset from UCI and rebuilds `data/online_retail_ii.csv` |
 | `scripts/reset.sh` | Wipes Kafka data, Spark checkpoints and indices together |
 | `runtime/` | Local state: Kafka log, Spark checkpoints (git-ignored) |
 
@@ -72,7 +73,16 @@ brew install openjdk@21 sbt python@3.12
 ls -lh data/online_retail_ii.csv
 ```
 
-You should see one file of about 90 MB. The project reads this file directly and downloads no data.
+You should see one file of about 90 MB. The pipeline reads this file directly.
+
+If the file is missing, download it after Step 3 (about 46 MB from UCI, under a minute):
+
+```bash
+.venv/bin/python scripts/download_dataset.py
+```
+
+The script joins the two Excel sheets into the same CSV, byte for byte. It never replaces an
+existing file unless you add `--force`.
 
 ### Step 3. Create the Python environment (once)
 
@@ -167,7 +177,7 @@ scripts/run_spark.sh
 | Problem | What to do |
 |---|---|
 | `Cannot connect to the Docker daemon` | Docker Desktop is not running. Open it and try again |
-| `Missing data/online_retail_ii.csv` | Put the dataset file in the `data/` folder |
+| `Missing data/online_retail_ii.csv` | Run `.venv/bin/python scripts/download_dataset.py` |
 | It stays on `5/6 Starting Spark` | Read the log: `tail -50 runtime/spark.log`. Check that `java -version` shows 17 or 21 |
 | The dashboard does not change | All the data is already loaded. Start a new run with `scripts/run_live.sh` |
 | A chart says "Missing field" | Reload the page with Cmd+Shift+R |
