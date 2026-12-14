@@ -38,7 +38,8 @@ object SupermarketStreaming {
   // ---------------- Data cleaning ----------------
   // Regex of stock codes that are services or bookkeeping, not products
   // (postage, carriage, manual entries, discounts, fees, vouchers, tests). (?i) = ignore case.
-  private val NonProductCodes =
+  // Package-visible so the Spark SQL batch job (SalesBatchAnalytics) cleans with the same rule.
+  private[supermarket] val NonProductCodes =
     "(?i)^(POST|DOT|C2|M|D|S|B|CRUK|PADS|AMAZONFEE|BANK CHARGES|ADJUST.*|TEST.*|GIFT_.*)$"
 
   // Folder where Spark saves streaming progress (Kafka offsets + window state); override with CHECKPOINT_DIR.

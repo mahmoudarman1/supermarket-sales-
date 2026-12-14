@@ -38,11 +38,12 @@ service codes (postage, fees, manual adjustments, vouchers).
 | `docker/docker-compose.yml` | Kafka, Elasticsearch, Kibana |
 | `data/online_retail_ii.csv` | The dataset (92 MB), sorted by invoice date |
 | `producer/replay_dataset.py` | Replays the dataset into Kafka at a controlled rate |
-| `spark/` | sbt project: streaming job, schema, Elasticsearch writer |
+| `spark/` | sbt project: streaming job, Spark SQL batch job, schema, Elasticsearch writer |
 | `elasticsearch/` | Explicit index mappings + `setup_indices.sh` |
 | `kibana/` | Dashboard definition (`build_dashboard.py`) + `import_dashboard.sh` |
 | `scripts/run_live.sh`, `scripts/stop.sh` | Start a fresh live run / stop everything |
 | `scripts/run_spark.sh` | Runs the Spark job, keeps the Mac awake, restarts it if it stops |
+| `scripts/run_batch.sh` | Runs the Spark SQL batch job; results in `runtime/batch-results/` |
 | `scripts/download_dataset.py` | Downloads the dataset from UCI and rebuilds `data/online_retail_ii.csv` |
 | `scripts/reset.sh` | Wipes Kafka data, Spark checkpoints and indices together |
 | `runtime/` | Local state: Kafka log, Spark checkpoints (git-ignored) |
@@ -148,6 +149,16 @@ scripts/stop.sh
 This stops the replay, Spark and Docker's containers. Your results are kept. Until you run it,
 Spark keeps running and keeps the Mac awake.
 
+### Run the Spark SQL batch job (optional)
+
+```bash
+scripts/run_batch.sh
+```
+
+It needs only Java and sbt, not Docker. It reads `data/online_retail_ii.csv`, prints six result
+tables and saves each as a CSV file under `runtime/batch-results/<query>/`. It takes about 20 seconds,
+and it can run while the streaming job is running.
+
 ### See the last results again without a new run
 
 ```bash
@@ -197,6 +208,27 @@ scripts/run_spark.sh
   running time and memory per micro-batch
 
 To change a chart, edit `kibana/build_dashboard.py` and re-run `kibana/import_dashboard.sh`.
+
+## Spark SQL batch job
+
+`SalesBatchAnalytics.scala` reads the stored dataset once with an explicit schema and registers three
+SQL views: `raw_lines` (the CSV), `sales` (clean product sales, same rules as the streaming job) and
+`returns` (negative quantities). Every result is then a plain `spark.sql(...)` query:
+
+| Query | What it answers | SQL features |
+| --- | --- | --- |
+| `totals` | Lines, invoices, products, customers, countries, revenue, units. Matches the streaming job: 1,015,071 lines, £19,700,954.44 | `COUNT(DISTINCT)`, `SUM` |
+| `top_products_by_revenue` | Top 10 products by revenue | `GROUP BY`, `ORDER BY`, `LIMIT` |
+| `top_products_by_units` | Top 10 products by units | same |
+| `weakest_countries` | 5 weakest countries by revenue and by units | CTE, `RANK() OVER` |
+| `monthly_revenue` | Revenue, UK share and customers per month, change from the month before | `DATE_FORMAT`, `LAG() OVER` |
+| `top_products_net_of_returns` | Top 10 by revenue after taking off units the same customers returned | joins, `LEAST`, `LEFT JOIN`, `RANK() OVER` |
+
+The last query fixes a weakness of the streaming numbers. Cleaning drops return lines but keeps the orders
+they cancel, so two cancelled bulk orders (PAPER CRAFT, LITTLE BIRDIE: 80,995 units; MEDIUM CERAMIC TOP
+STORAGE JAR) rank in the gross top 10. Matched to their returns, both drop out. A return is matched by
+customer and product, at most the units that customer bought, at the customer's average price; returns by
+guests (no customer ID) cannot be matched.
 
 ## Spark streaming queries
 

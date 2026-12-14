@@ -13,3 +13,7 @@ libraryDependencies ++= Seq(
   // Connector that lets Spark read from Kafka.
   "org.apache.spark" %% "spark-sql-kafka-0-10" % "4.2.0",
 )
+
+// Two programs live in this project; plain `sbt run` starts the streaming job (scripts/run_spark.sh relies on it).
+// The Spark SQL batch job (SalesBatchAnalytics) runs with scripts/run_batch.sh.
+Compile / run / mainClass := Some("com.supermarket.SupermarketStreaming")
